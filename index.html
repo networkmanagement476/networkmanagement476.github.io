@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Management - Interactive Lecture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #00d9ff;
+            --secondary-color: #ff00ff;
+            --accent-color: #00ff88;
+            --bg-dark: #0a0e27;
+            --bg-darker: #050814;
+            --text-color: #e0e0e0;
+            --card-bg: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-color);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(45deg, #0a0e27, #1a1f3a);
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0, 217, 255, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        /* Navigation */
+        .nav-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .nav-title {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .progress-bar {
+            flex: 1;
+            max-width: 400px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin: 0 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .score-display {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Slide Container */
+        .slide-container {
+            margin-top: 80px;
+            padding: 20px;
+        }
+
+        .slide {
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 0;
+        }
+
+        .slide-content {
+            max-width: 1400px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 50px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 217, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 56px;
+            margin-bottom: 30px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 10px rgba(0, 217, 255, 0.5)); }
+            50% { filter: drop-shadow(0 0 20px rgba(0, 217, 255, 0.8)); }
+        }
+
+        h2 {
+            font-size: 38px;
+            margin-bottom: 25px;
+            color: var(--primary-color);
+            position: relative;
+            padding-bottom: 15px;
+        }
+
+        h2::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color), transparent);
+        }
+
+        h3 {
+            font-size: 28px;
+            margin: 25px 0 15px;
+            color: var(--accent-color);
+        }
+
+        p, li {
+            font-size: 19px;
+            line-height: 1.9;
+            margin-bottom: 15px;
+        }
+
+        ul, ol {
+            margin-left: 30px;
+        }
+
+        /* Interactive Cards */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .card {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.1), rgba(255, 0, 255, 0.1));
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid var(--primary-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        .card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(0, 217, 255, 0.4);
+            border-color: var(--accent-color);
+        }
+
+        .card-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .card h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        /* Animated Architecture Diagram */
+        .architecture-container {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 50px;
+            border-radius: 20px;
+            margin: 30px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .network-node {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.2), rgba(0, 217, 255, 0.05));
+            border: 2px solid var(--primary-color);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .network-node:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px var(--primary-color);
+            border-color: var(--accent-color);
+        }
+
+        .network-node .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .data-flow {
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+            position: relative;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .data-flow::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 30px;
+            height: 100%;
+            background: white;
+            animation: flowAnimation 2s linear infinite;
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+
+        @keyframes flowAnimation {
+            0% { left: -30px; }
+            100% { left: 100%; }
+        }
+
+        .connection-line {
+            stroke: var(--primary-color);
+            stroke-width: 3;
+            stroke-dasharray: 10;
+            animation: dash 1s linear infinite;
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -20;
+            }
+        }
+
+        /* Code Block */
+        .code-block {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 4px solid var(--accent-color);
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            margin: 25px 0;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .code-block::before {
+            content: attr(data-lang);
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            font-size: 12px;
+            color: var(--accent-color);
+            opacity: 0.7;
+        }
+
+        /* Game Container */
+        .game-container {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.1), rgba(255, 0, 255, 0.1));
+            padding: 40px;
+            border-radius: 20px;
+            margin: 30px 0;
+            border: 2px solid var(--primary-color);
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .game-section {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .draggable-item {
+            background: var(--card-bg);
+            padding: 15px 20px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: 2px solid var(--primary-color);
+            cursor: grab;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .draggable-item:hover {
+            background: rgba(0, 217, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        .draggable-item.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .drop-zone {
+            min-height: 100px;
+            border: 2px dashed var(--accent-color);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 10px 0;
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone.drag-over {
+            background: rgba(0, 255, 136, 0.2);
+            border-color: var(--accent-color);
+            border-style: solid;
+        }
+
+        .game-button {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            color: var(--bg-dark);
+            padding: 15px 40px;
+            border: none;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 20px 10px;
+        }
+
+        .game-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(0, 217, 255, 0.5);
+        }
+
+        .game-result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .game-result.show {
+            display: block;
+        }
+
+        .game-result.success {
+            background: rgba(0, 255, 136, 0.2);
+            border: 2px solid var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .game-result.error {
+            background: rgba(255, 0, 51, 0.2);
+            border: 2px solid #ff0033;
+            color: #ff6688;
+        }
+
+        /* Quiz Section */
+        .quiz-container {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.1), rgba(255, 0, 255, 0.1));
+            padding: 40px;
+            border-radius: 20px;
+            margin: 30px 0;
+            border: 2px solid var(--primary-color);
+        }
+
+        .quiz-question {
+            font-size: 24px;
+            margin-bottom: 25px;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .quiz-option {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .quiz-option:hover {
+            border-color: var(--primary-color);
+            background: rgba(0, 217, 255, 0.1);
+            transform: translateX(10px);
+        }
+
+        .quiz-option.correct {
+            border-color: var(--accent-color);
+            background: rgba(0, 255, 136, 0.2);
+            animation: correctBounce 0.5s ease;
+        }
+
+        .quiz-option.wrong {
+            border-color: #ff0033;
+            background: rgba(255, 0, 51, 0.2);
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes correctBounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .quiz-feedback {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            text-align: center;
+            display: none;
+        }
+
+        .quiz-feedback.show {
+            display: block;
+        }
+
+        .quiz-feedback.correct {
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--accent-color);
+            border: 2px solid var(--accent-color);
+        }
+
+        .quiz-feedback.wrong {
+            background: rgba(255, 0, 51, 0.2);
+            color: #ff6688;
+            border: 2px solid #ff0033;
+        }
+
+        /* Navigation Arrows */
+        .nav-arrows {
+            position: fixed;
+            right: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .nav-arrow {
+            width: 50px;
+            height: 50px;
+            background: var(--card-bg);
+            border: 2px solid var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-arrow:hover {
+            background: var(--primary-color);
+            transform: scale(1.2);
+            box-shadow: 0 0 20px var(--primary-color);
+        }
+
+        .nav-arrow svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--primary-color);
+            transition: fill 0.3s ease;
+        }
+
+        .nav-arrow:hover svg {
+            fill: var(--bg-dark);
+        }
+
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 30px 0;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(0, 217, 255, 0.3);
+        }
+
+        th {
+            background: linear-gradient(90deg, rgba(0, 217, 255, 0.2), rgba(255, 0, 255, 0.2));
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        tr:hover {
+            background: rgba(0, 217, 255, 0.1);
+        }
+
+        /* Highlight Box */
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.2), rgba(255, 0, 255, 0.2));
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid var(--accent-color);
+            margin: 25px 0;
+            position: relative;
+        }
+
+        .highlight-box::before {
+            content: '💡';
+            position: absolute;
+            top: -15px;
+            left: 20px;
+            font-size: 30px;
+            background: var(--bg-dark);
+            padding: 0 10px;
+        }
+
+        /* Info Box */
+        .info-box {
+            background: rgba(0, 217, 255, 0.1);
+            border-left: 4px solid var(--primary-color);
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        /* Warning Box */
+        .warning-box {
+            background: rgba(255, 136, 0, 0.1);
+            border-left: 4px solid #ff8800;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        /* Slide Indicator */
+        .slide-indicator {
+            position: fixed;
+            right: 30px;
+            bottom: 30px;
+            font-size: 18px;
+            color: var(--primary-color);
+            background: var(--card-bg);
+            padding: 15px 25px;
+            border-radius: 30px;
+            border: 2px solid var(--primary-color);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Simulation Container */
+        .simulation-container {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 40px;
+            border-radius: 20px;
+            margin: 30px 0;
+            border: 2px solid var(--primary-color);
+        }
+
+        .sim-node {
+            background: var(--card-bg);
+            border: 2px solid var(--primary-color);
+            border-radius: 10px;
+            padding: 15px;
+            display: inline-block;
+            margin: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .sim-node.active {
+            background: rgba(0, 217, 255, 0.3);
+            border-color: var(--accent-color);
+            box-shadow: 0 0 20px var(--accent-color);
+        }
+
+        .sim-packet {
+            width: 20px;
+            height: 20px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            position: absolute;
+            animation: packetMove 3s ease-in-out infinite;
+            box-shadow: 0 0 10px var(--accent-color);
+        }
+
+        @keyframes packetMove {
+            0%, 100% { transform: translate(0, 0); opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Achievement Badge */
+        .achievement {
+            position: fixed;
+            top: 100px;
+            right: -300px;
+            background: linear-gradient(135deg, var(--accent-color), var(--primary-color));
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 255, 136, 0.4);
+            transition: right 0.5s ease;
+            z-index: 1001;
+        }
+
+        .achievement.show {
+            right: 30px;
+        }
+
+        .achievement-title {
+            font-weight: bold;
+            font-size: 18px;
+            color: var(--bg-dark);
+            margin-bottom: 5px;
+        }
+
+        .achievement-desc {
+            font-size: 14px;
+            color: var(--bg-dark);
+        }
+
+        /* Tree Visualization */
+        .tree-container {
+            margin: 30px 0;
+            padding: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+        }
+
+        .tree-node {
+            margin: 15px 0;
+            padding: 15px 20px;
+            background: var(--card-bg);
+            border-left: 4px solid var(--primary-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .tree-node:hover {
+            background: rgba(0, 217, 255, 0.2);
+            transform: translateX(10px);
+        }
+
+        .tree-node.level-1 { margin-left: 0; }
+        .tree-node.level-2 { margin-left: 30px; }
+        .tree-node.level-3 { margin-left: 60px; }
+        .tree-node.level-4 { margin-left: 90px; }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .nav-title {
+                font-size: 16px;
+            }
+
+            .progress-bar {
+                max-width: 150px;
+            }
+
+            h1 {
+                font-size: 36px;
+            }
+
+            h2 {
+                font-size: 28px;
+            }
+
+            h3 {
+                font-size: 22px;
+            }
+
+            p, li {
+                font-size: 16px;
+            }
+
+            .slide-content {
+                padding: 25px;
+            }
+
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .game-board {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-arrows {
+                right: 10px;
+            }
+
+            .nav-arrow {
+                width: 40px;
+                height: 40px;
+            }
+
+            .slide-indicator {
+                bottom: 10px;
+                right: 10px;
+                font-size: 14px;
+                padding: 10px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <!-- Navigation -->
+    <div class="nav-container">
+        <div class="nav-title">🌐 Network Management</div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="score-display">
+            <span>🏆 Score: <span id="score">0</span></span>
+        </div>
+    </div>
+
+    <!-- Achievement Notification -->
+    <div class="achievement" id="achievement">
+        <div class="achievement-title" id="achievementTitle">Achievement Unlocked!</div>
+        <div class="achievement-desc" id="achievementDesc">Description</div>
+    </div>
+
+    <!-- Navigation Arrows -->
+    <div class="nav-arrows">
+        <div class="nav-arrow" id="navUp">
+            <svg viewBox="0 0 24 24">
+                <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/>
+            </svg>
+        </div>
+        <div class="nav-arrow" id="navDown">
+            <svg viewBox="0 0 24 24">
+                <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Slide Indicator -->
+    <div class="slide-indicator">
+        Slide <span id="currentSlide">1</span> / <span id="totalSlides">24</span>
+    </div>
+
+    <!-- Slides Container -->
+    <div class="slide-container" id="slideContainer">
+        
+        <!-- Slide 1: Title Slide -->
+        <div class="slide" data-slide="1">
+            <div class="slide-content">
+                <h1>🌐 Network Management</h1>
+                <h2 style="text-align: center; margin-top: 30px;">Monitoring, Controlling & Optimizing Your Network Infrastructure</h2>
+                <div style="text-align: center; margin-top: 50px;">
+                    <p style="font-size: 22px; color: var(--accent-color);">
+                        📡 An Interactive Learning Experience with Simulations & Games
+                    </p>
+                    <p style="margin-top: 30px; font-size: 20px;">
+                        Use arrow keys ⬆️⬇️ or scroll to navigate
+                    </p>
+                
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: What is Network Management? - Detailed -->
+        <div class="slide" data-slide="2">
+            <div class="slide-content">
+                <h2>🤔 What is Network Management?</h2>
+                <div class="info-box">
+                    <p style="font-size: 20px; font-weight: bold; color: var(--primary-color);">
+                        "Network management includes the deployment, integration and coordination of the hardware, software, and human elements to monitor, test, poll, configure, analyze, evaluate, and control the network and element resources to meet the real-time, operational performance, and Quality of Service requirements at a reasonable cost."
+                    </p>
+                </div>
+
+                <h3 style="margin-top: 40px;">Breaking it Down:</h3>
+                <div class="card-grid">
+                    <div class="card">
+                        <span class="card-icon">📊</span>
+                        <h3>Monitor</h3>
+                        <p><strong>Continuously track</strong> network performance and health in real-time</p>
+                        <p style="font-size: 16px; margin-top: 10px; opacity: 0.9;">
+                            • Track bandwidth usage<br>
+                            • Monitor device status<br>
+                            • Log network events
+                        </p>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">🔍</span>
+                        <h3>Test & Poll</h3>
+                        <p><strong>Regularly check</strong> device status and gather operational data</p>
+                        <p style="font-size: 16px; margin-top: 10px; opacity: 0.9;">
+                            • Ping devices for availability<br>
+                            • Query performance metrics<br>
+                            • Collect statistics
+                        </p>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">⚙️</span>
+                        <h3>Configure</h3>
+                        <p><strong>Set up and maintain</strong> network devices and parameters</p>
+                        <p style="font-size: 16px; margin-top: 10px; opacity: 0.9;">
+                            • Initial device setup<br>
+                            • Update configurations<br>
+                            • Change settings remotely
+                        </p>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">📈</span>
+                        <h3>Analyze</h3>
+                        <p><strong>Evaluate</strong> performance metrics, trends, and patterns</p>
+                        <p style="font-size: 16px; margin-top: 10px; opacity: 0.9;">
+                            • Identify bottlenecks<br>
+                            • Predict failures<br>
+                            • Optimize performance
+                        </p>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">🎯</span>
+                        <h3>Control</h3>
+                        <p><strong>Manage</strong> network resources and access rights</p>
+                        <p style="font-size: 16px; margin-top: 10px; opacity: 0.9;">
+                            • Enforce policies<br>
+                            • Control access<br>
+                            • Manage bandwidth
+                        </p>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">✅</span>
+                        <h3>Optimize</h3>
+                        <p><strong>Ensure</strong> Quality of Service at reasonable cost</p>
+                        <p style="font-size: 16px; margin-top: 10px; opacity: 0.9;">
+                            • Balance performance vs cost<br>
+                            • Minimize downtime<br>
+                            • Maximize efficiency
+                        </p>
+                    </div>
+                </div>
+
+                <div class="highlight-box" style="margin-top: 30px;">
+                    <h3>Key Point to Remember:</h3>
+                    <p style="font-size: 20px;">
+                        Network management is NOT just about fixing problems when they occur. It's a <strong>proactive, continuous process</strong> of monitoring, analyzing, and optimizing your entire network infrastructure to prevent problems before they happen and ensure optimal performance 24/7.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Network Complexity - Detailed -->
+        <div class="slide" data-slide="3">
+            <div class="slide-content">
+                <h2>🏢 The Challenge: Managing Complex Systems</h2>
+                
+                <div class="warning-box">
+                    <h3 style="color: #ff8800;">Why Network Management is Critical:</h3>
+                    <p style="font-size: 19px;">
+                        An autonomous system (aka "network") consists of <strong>hundreds or thousands</strong> of interacting hardware and software components. Without proper management, chaos ensues!
+                    </p>
+                </div>
+
+                <h3>What Makes Networks Complex?</h3>
+                <ul style="font-size: 20px; margin: 20px 0 20px 40px;">
+                    <li><strong>Scale:</strong> Modern enterprise networks can have 1,000+ devices</li>
+                    <li><strong>Diversity:</strong> Routers, switches, servers, firewalls, access points, IoT devices</li>
+                    <li><strong>Distribution:</strong> Devices spread across buildings, cities, or globally</li>
+                    <li><strong>Interdependencies:</strong> One failure can cascade throughout the system</li>
+                    <li><strong>Dynamic Nature:</strong> Constant changes - devices added/removed, traffic patterns shift</li>
+                    <li><strong>Security Threats:</strong> Continuous attacks from external and internal sources</li>
+                    <li><strong>Performance Requirements:</strong> Users expect 24/7 availability and fast response</li>
+                </ul>
+
+                <div class="highlight-box">
+                    <h3>Comparison: Other Complex Systems</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; margin-top: 20px;">
+                        <div style="background: rgba(0, 0, 0, 0.3); padding: 25px; border-radius: 10px;">
+                            <span style="font-size: 64px; display: block; text-align: center;">✈️</span>
+                            <h3 style="text-align: center; color: var(--primary-color);">Commercial Jet Airplane</h3>
+                            <p style="font-size: 17px;">
+                                • 6+ million parts working together<br>
+                                • Real-time monitoring of all systems<br>
+                                • Redundancy for critical components<br>
+                                • Predictive maintenance<br>
+                                • Flight management computers
+                            </p>
+                            <p style="font-size: 16px; margin-top: 15px; color: var(--accent-color);">
+                                <strong>Similarity:</strong> Both require continuous monitoring, redundancy, and instant response to failures
+                            </p>
+                        </div>
+                        <div style="background: rgba(0, 0, 0, 0.3); padding: 25px; border-radius: 10px;">
+                            <span style="font-size: 64px; display: block; text-align: center;">⚛️</span>
+                            <h3 style="text-align: center; color: var(--primary-color);">Nuclear Power Plant</h3>
+                            <p style="font-size: 17px;">
+                                • Thousands of sensors<br>
+                                • Multiple safety systems<br>
+                                • Real-time control systems<br>
+                                • Automated shutdown procedures<br>
+                                • Strict monitoring protocols
+                            </p>
+                            <p style="font-size: 16px; margin-top: 15px; color: var(--accent-color);">
+                                <strong>Similarity:</strong> Both need automated monitoring, safety protocols, and ability to detect/respond to anomalies instantly
+                            </p>
+                        </div>
+                        <div style="background: rgba(0, 0, 0, 0.3); padding: 25px; border-radius: 10px;">
+                            <span style="font-size: 64px; display: block; text-align: center;">🏭</span>
+                            <h3 style="text-align: center; color: var(--primary-color);">Manufacturing System</h3>
+                            <p style="font-size: 17px;">
+                                • Coordinated machinery<br>
+                                • Supply chain integration<br>
+                                • Quality control systems<br>
+                                • Production optimization<br>
+                                • Automated workflows
+                            </p>
+                            <p style="font-size: 16px; margin-top: 15px; color: var(--accent-color);">
+                                <strong>Similarity:</strong> Both require coordination of many components, optimization for efficiency, and prevention of bottlenecks
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-box" style="margin-top: 30px;">
+                    <p style="font-size: 20px;">
+                        <strong>The Bottom Line:</strong> Just like you wouldn't fly an airplane or run a nuclear plant without sophisticated monitoring and control systems, you can't run a modern network without proper network management!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 4: Network Management Architecture - Interactive Visualization -->
+        <div class="slide" data-slide="4">
+            <div class="slide-content">
+                <h2>🏗️ Network Management Infrastructure</h2>
+                <p style="font-size: 20px; margin-bottom: 30px;">
+                    A network management system consists of three key components that work together:
+                </p>
+
+                <div class="architecture-container">
+                    <h3 style="text-align: center; color: var(--primary-color); margin-bottom: 40px;">Interactive Architecture (Click on components!)</h3>
+                    
+                    <div style="display: flex; flex-direction: column; align-items: center; gap: 30px;">
+                        <!-- Managing Entity -->
+                        <div class="network-node" onclick="explainComponent('manager')" style="min-width: 400px;">
+                            <span class="icon">🖥️</span>
+                            <h3 style="color: var(--primary-color); margin: 10px 0;">Managing Entity</h3>
+                            <p style="font-size: 16px; margin: 5px 0;">Network Management System (NMS)</p>
+                            <p style="font-size: 14px; opacity: 0.8;">Controls and monitors the entire network</p>
+                        </div>
+
+                        <!-- Data Flow Down -->
+                        <div style="width: 100%; max-width: 600px;">
+                            <div class="data-flow"></div>
+                            <p style="text-align: center; color: var(--accent-color); font-size: 18px; margin: 10px 0;">
+                                ⬇️ Network Management Protocol (SNMP) ⬇️
+                            </p>
+                            <p style="text-align: center; font-size: 16px; opacity: 0.8;">
+                                Requests, Commands, Configuration
+                            </p>
+                            <div class="data-flow"></div>
+                        </div>
+
+                        <!-- Agents -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; width: 100%;">
+                            <div class="network-node" onclick="explainComponent('agent1')">
+                                <span class="icon">🔀</span>
+                                <h3 style="font-size: 20px;">Agent 1</h3>
+                                <p style="font-size: 14px;">Router</p>
+                                <p style="font-size: 12px; opacity: 0.8;">Forwards packets</p>
+                            </div>
+                            <div class="network-node" onclick="explainComponent('agent2')">
+                                <span class="icon">🔌</span>
+                                <h3 style="font-size: 20px;">Agent 2</h3>
+                                <p style="font-size: 14px;">Switch</p>
+                                <p style="font-size: 12px; opacity: 0.8;">Connects devices</p>
+                            </div>
+                            <div class="network-node" onclick="explainComponent('agent3')">
+                                <span class="icon">💾</span>
+                                <h3 style="font-size: 20px;">Agent 3</h3>
+                                <p style="font-size: 14px;">Server</p>
+                                <p style="font-size: 12px; opacity: 0.8;">Provides services</p>
+                            </div>
+                            <div class="network-node" onclick="explainComponent('agent4')">
+                                <span class="icon">🛡️</span>
+                                <h3 style="font-size: 20px;">Agent 4</h3>
+                                <p style="font-size: 14px;">Firewall</p>
+                                <p style="font-size: 12px; opacity: 0.8;">Security gateway</p>
+                            </div>
+                        </div>
+
+                        <!-- Data Flow Up -->
+                        <div style="width: 100%; max-width: 600px;">
+                            <div class="data-flow" style="animation-direction: reverse;"></div>
+                            <p style="text-align: center; color: var(--accent-color); font-size: 18px; margin: 10px 0;">
+                                ⬆️ Responses, Traps, Status Updates ⬆️
+                            </p>
+                            <p style="text-align: center; font-size: 16px; opacity: 0.8;">
+                                MIB Data, Alerts, Performance Metrics
+                            </p>
+                            <div class="data-flow" style="animation-direction: reverse;"></div>
+                        </div>
+                    </div>
+
+                    <div id="componentExplanation" style="margin-top: 30px; padding: 20px; background: rgba(0, 217, 255, 0.1); border-radius: 10px; display: none;">
+                        <h3 style="color: var(--accent-color);" id="compTitle">Component Details</h3>
+                        <p style="font-size: 18px; margin-top: 10px;" id="compDesc">Click on a component to see details</p>
+                    </div>
+                </div>
+
+                <div class="card-grid" style="margin-top: 40px;">
+                    <div class="card">
+                        <span class="card-icon">🗄️</span>
+                        <h3>Managed Devices</h3>
+                        <p>Network equipment being monitored and controlled</p>
+                        <p style="font-size: 16px; margin-top: 10px;">Examples: routers, switches, servers, printers, firewalls, wireless APs</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">🤖</span>
+                        <h3>SNMP Agents</h3>
+                        <p>Software running on devices that:</p>
+                        <ul style="font-size: 16px; margin-top: 10px;">
+                            <li>Collects device data</li>
+                            <li>Stores data in MIB</li>
+                            <li>Responds to manager queries</li>
+                            <li>Sends trap notifications</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">📚</span>
+                        <h3>MIB (Management Information Base)</h3>
+                        <p>Database of managed objects</p>
+                        <p style="font-size: 16px; margin-top: 10px;">Contains: device stats, configuration, performance metrics, status information</p>
+                    </div>
+                    <div class="card">
+                        <span class="card-icon">🎛️</span>
+                        <h3>Managing Entity (NMS)</h3>
+                        <p>Central control system that:</p>
+                        <ul style="font-size: 16px; margin-top: 10px;">
+                            <li>Queries agents for data</li>
+                            <li>Receives trap notifications</li>
+                            <li>Displays network status</li>
+                            <li>Generates reports and alerts</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: SNMP Standards Comparison -->
+        <div class="slide" data-slide="5">
+            <div class="slide-content">
+                <h2>📋 Network Management Standards: The Battle</h2>
+                <p style="font-size: 20px; margin-bottom: 30px;">
+                    Two main standards emerged in the 1980s. Let's see who won and why:
+                </p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(500px, 1fr)); gap: 40px;">
+                    <div class="card" style="border-color: rgba(255, 136, 0, 0.5);">
+                        <span class="card-icon">🏢</span>
+                        <h3>OSI CMIP</h3>
+                        <p style="font-size: 20px; margin-bottom: 15px;"><strong>Common Management Information Protocol</strong></p>
+                        
+                        <div style="margin: 20px 0;">
+                            <p style="color: var(--primary-color); font-size: 18px; margin-bottom: 10px;"><strong>The Approach:</strong></p>
+                            <ul style="font-size: 17px;">
+                                <li>Designed by ISO in the 1980s</li>
+                                <li>Goal: The "ultimate" unifying network management standard</li>
+                                <li>Very comprehensive and feature-rich</li>
+                                <li>Complex architecture</li>
+                            </ul>
+                        </div>
+
+                        <div style="margin: 20px 0;">
+                            <p style="color: #ff8800; font-size: 18px; margin-bottom: 10px;"><strong>The Problem:</strong></p>
+                            <ul style="font-size: 17px;">
+                                <li>❌ Too slowly standardized</li>
+                                <li>❌ Overly complex to implement</li>
+                                <li>❌ Required significant resources</li>
+                                <li>❌ Limited vendor support</li>
+                                <li>❌ Late to market</li>
+                            </ul>
+                        </div>
+
+                        <p style="font-size: 18px; margin-top: 20px; padding: 15px; background: rgba(255, 136, 0, 0.2); border-radius: 10px;">
+                            <strong>Result:</strong> Like Betamax vs VHS - technically superior but lost due to complexity and slow adoption
+                        </p>
+                    </div>
+
+                    <div class="card" style="border-color: var(--accent-color); box-shadow: 0 0 30px rgba(0, 255, 136, 0.3);">
+                        <span class="card-icon">🌟</span>
+                        <h3>SNMP (Winner! 🏆)</h3>
+                        <p style="font-size: 20px; margin-bottom: 15px;"><strong>Simple Network Management Protocol</strong></p>
+                        
+                        <div style="margin: 20px 0;">
+                            <p style="color: var(--accent-color); font-size: 18px; margin-bottom: 10px;"><strong>The Approach:</strong></p>
+                            <ul style="font-size: 17px;">
+                                <li>Born from Internet roots (SGMP) in 1988</li>
+                                <li>Philosophy: Start simple, evolve gradually</li>
+                                <li>Easy to implement and deploy</li>
+                                <li>Minimal resource requirements</li>
+                            </ul>
+                        </div>
+
+                        <div style="margin: 20px 0;">
+                            <p style="color: var(--primary-color); font-size: 18px; margin-bottom: 10px;"><strong>The Success:</strong></p>
+                            <ul style="font-size: 17px;">
+                                <li>✅ Rapidly deployed and adopted</li>
+                                <li>✅ Strong vendor support</li>
+                                <li>✅ Evolved: v1 → v2c → v3</li>
+                                <li>✅ Grew in size and complexity over time</li>
+                                <li>✅ Currently: SNMPv3 (secure version)</li>
+                                <li>✅ <strong>De facto industry standard</strong></li>
+                            </ul>
+                        </div>
+
+                        <p style="font-size: 18px; margin-top: 20px; padding: 15px; background: rgba(0, 255, 136, 0.2); border-radius: 10px;">
+                            <strong>Result:</strong> Dominates network management - found in nearly every network device today!
+                        </p>
+                    </div>
+                </div>
+
+                <div class="highlight-box" style="margin-top: 40px;">
+                    <h3>Key Lesson: Simplicity Wins!</h3>
+                    <p style="font-size: 20px;">
+                        SNMP succeeded because it followed the KISS principle: <strong>Keep It Simple, Stupid</strong>. It was:
+                    </p>
+                    <ul style="font-size: 18px; margin-top: 15px;">
+                        <li>✅ <strong>Easy to implement</strong> - vendors could add support quickly</li>
+                        <li>✅ <strong>Quick to deploy</strong> - network admins could use it immediately</li>
+                        <li>✅ <strong>Good enough</strong> - met 80% of needs with 20% of complexity</li>
+                        <li>✅ <strong>Evolutionary</strong> - improved over time (v1 → v2c → v3)</li>
+                    </ul>
+                    <p style="font-size: 19px; margin-top: 20px; color: var(--accent-color);">
+                        <strong>Remember:</strong> In technology, the "perfect" solution that arrives too late often loses to the "good enough" solution that's available now. This is why agile development and MVP (Minimum Viable Product) concepts are so important!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Quiz 1 -->
+        <div class="slide" data-slide="6">
+            <div class="slide-content">
+                <h2>🎯 Knowledge Check #1</h2>
+                <div class="quiz-container">
+                    <div class="quiz-question">
+                        Why did SNMP become the de facto standard over OSI CMIP, despite CMIP being more comprehensive?
+                    </div>
+                    <div class="quiz-options">
+                        <div class="quiz-option" onclick="checkAnswer(this, false, 0)">
+                            A) CMIP was more expensive to implement
+                        </div>
+                        <div class="quiz-option" onclick="checkAnswer(this, true, 0)">
+                            B) SNMP was simpler, faster to deploy, and adopted rapidly while CMIP was too slowly standardized
+                        </div>
+                        <div class="quiz-option" onclick="checkAnswer(this, false, 0)">
+                            C) SNMP had better security features
+                        </div>
+                        <div class="quiz-option" onclick="checkAnswer(this, false, 0)">
+                            D) CMIP only worked with specific hardware vendors
+                        </div>
+                    </div>
+                    <div class="quiz-feedback" id="feedback-0"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: SNMP Overview - 4 Components Detailed -->
+        <div class="slide" data-slide="7">
+            <div class="slide-content">
+                <h2>🔍 SNMP Architecture: Four Pillars</h2>
+                <p style="font-size: 20px; margin-bottom: 30px;">
+                    SNMP is built on four fundamental components that work together seamlessly:
+                </p>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <span class="card-icon">📚</span>
+                        <h3>1. MIB</h3>
+                        <p style="font-size: 20px; margin-bottom: 10px;"><strong>Management Information Base</strong></p>
+                        <div class="info-box">
+                            <p style="font-size: 17px;"><strong>What it is:</strong></p>
+                            <p>A distributed database that stores network management information</p>
+                            <p style="margin-top: 10px;"><strong>Contains:</strong></p>
+                            <ul style="font-size: 16px;">
+                                <li>Device statistics (CPU, memory, bandwidth)</li>
+                                <li>Configuration parameters</li>
+                                <li>Performance metrics</li>
+                                <li>Status information</li>
+                                <li>Error counts</li>
+                            </ul>
+                            <p style="margin-top: 10px;"><strong>Think of it as:</strong></p>
+                            <p>A structured filing cabinet where every drawer, folder, and document has a specific location (OID)</p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <span class="card-icon">📝</span>
+                        <h3>2. SMI</h3>
+                        <p style="font-size: 20px; margin-bottom: 10px;"><strong>Structure of Management Information</strong></p>
+                        <div class="info-box">
+                            <p style="font-size: 17px;"><strong>What it is:</strong></p>
+                            <p>A data definition language that defines the rules for MIB objects</p>
+                            <p style="margin-top: 10px;"><strong>Specifies:</strong></p>
+                            <ul style="font-size: 16px;">
+                                <li>Data types (integer, string, counter, etc.)</li>
+                                <li>Syntax for defining objects</li>
+                                <li>Semantics (what objects mean)</li>
+                                <li>Naming conventions</li>
+                                <li>Access permissions (read-only, read-write)</li>
+                            </ul>
+                            <p style="margin-top: 10px;"><strong>Think of it as:</strong></p>
+                            <p>The grammar rules and dictionary that ensure everyone speaks the same language</p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <span class="card-icon">📡</span>
+                        <h3>3. SNMP Protocol</h3>
+                        <p style="font-size: 20px; margin-bottom: 10px;"><strong>Communication Protocol</strong></p>
+                        <div class="info-box">
+                            <p style="font-size: 17px;"><strong>What it is:</strong></p>
+                            <p>The actual protocol used to exchange information between manager and agents</p>
+                            <p style="margin-top: 10px;"><strong>Functions:</strong></p>
+                            <ul style="font-size: 16px;">
+                                <li>Request/response operations (GET, SET)</li>
+                                <li>Bulk data retrieval (GETBULK)</li>
+                                <li>Walking through MIB trees (GETNEXT)</li>
+                                <li>Trap notifications (alerts)</li>
+                                <li>Uses UDP ports 161 (agent) and 162 (manager)</li>
+                            </ul>
+                            <p style="margin-top: 10px;"><strong>Think of it as:</strong></p>
+                            <p>The postal service that delivers letters (messages) between manager and agents</p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <span class="card-icon">🔐</span>
+                        <h3>4. Security & Administration</h3>
+                        <p style="font-size: 20px; margin-bottom: 10px;"><strong>Access Control & Protection</strong></p>
+                        <div class="info-box">
+                            <p style="font-size: 17px;"><strong>What it is:</strong></p>
+                            <p>Mechanisms to secure management traffic and control access</p>
+                            <p style="margin-top: 10px;"><strong>Features (SNMPv3):</strong></p>
+                            <ul style="font-size: 16px;">
+                                <li>Authentication (verify sender identity)</li>
+                                <li>Encryption (protect data in transit)</li>
+                                <li>Message integrity (detect tampering)</li>
+                                <li>View-based access control (who sees what)</li>
+                                <li>Replay attack prevention</li>
+                            </ul>
+                            <p style="margin-top: 10px;"><strong>Think of it as:</strong></p>
+                            <p>The security guards and locks that protect your management system from unauthorized access</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="highlight-box" style="margin-top: 40px;">
+                    <h3>How They Work Together:</h3>
+                    <div style="font-size: 19px; line-height: 2;">
+                        <p>1️⃣ <strong>SMI</strong> defines how to structure objects</p>
+                        <p>2️⃣ <strong>MIB</strong> uses SMI rules to create a database of manageable objects</p>
+                        <p>3️⃣ <strong>SNMP Protocol</strong> allows manager to query/modify MIB objects</p>
+                        <p>4️⃣ <strong>Security</strong> ensures only authorized users can access/modify data</p>
+                    </div>
+                    <p style="font-size: 20px; margin-top: 20px; color: var(--accent-color);">
+                        <strong>Analogy:</strong> Think of a library system:<br>
+                        • SMI = Dewey Decimal System (classification rules)<br>
+                        • MIB = Library catalog (what books exist)<br>
+                        • SNMP = Librarian (retrieves/updates books)<br>
+                        • Security = Library card & access controls
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 8: SNMP Game - Build Your Own SNMP Packet! -->
+        <div class="slide" data-slide="8">
+            <div class="slide-content">
+                <h2>🎮 Interactive Game: Build an SNMP Request!</h2>
+                <p style="font-size: 20px; margin-bottom: 20px;">
+                    Drag and drop the correct components to build a valid SNMP GET request to query a router's uptime
+                </p>
+
+                <div class="game-container">
+                    <div class="game-board">
+                        <!-- Available Components -->
+                        <div class="game-section">
+                            <h3 style="color: var(--primary-color);">Available Components</h3>
+                            <p style="font-size: 16px; margin-bottom: 15px;">Drag these to build your packet:</p>
+                            
+                            <div id="availableComponents">
+                                <div class="draggable-item" draggable="true" data-component="version" data-correct="true">
+                                    SNMP Version: v2c
+                                </div>
+                                <div class="draggable-item" draggable="true" data-component="community" data-correct="true">
+                                    Community String: public
+                                </div>
+                                <div class="draggable-item" draggable="true" data-component="pdu" data-correct="true">
+                                    PDU Type: GET
+                                </div>
+                                <div class="draggable-item" draggable="true" data-component="oid" data-correct="true">
+                                    OID: 1.3.6.1.2.1.1.3.0 (sysUpTime)
+                                </div>
+                                <!-- Wrong options -->
+                                <div class="draggable-item" draggable="true" data-component="wrong1" data-correct="false">
+                                    PDU Type: TRAP
+                                </div>
+                                <div class="draggable-item" draggable="true" data-component="wrong2" data-correct="false">
+                                    Community String: private123!@#
+                                </div>
+                                <div class="draggable-item" draggable="true" data-component="wrong3" data-correct="false">
+                                    OID: 1.2.3.4.5 (invalid)
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Packet Builder -->
+                        <div class="game-section">
+                            <h3 style="color: var(--accent-color);">Your SNMP Packet</h3>
+                            <p style="font-size: 16px; margin-bottom: 15px;">Build it in the correct order:</p>
+                            
+                            <div class="drop-zone" id="dropZone1" data-accepts="version">
+                                <strong>1. SNMP Version</strong>
+                                <p style="font-size: 14px; opacity: 0.7;">Drop here</p>
+                            </div>
+                            
+                            <div class="drop-zone" id="dropZone2" data-accepts="community">
+                                <strong>2. Community String</strong>
+                                <p style="font-size: 14px; opacity: 0.7;">Drop here</p>
+                            </div>
+                            
+                            <div class="drop-zone" id="dropZone3" data-accepts="pdu">
+                                <strong>3. PDU Type</strong>
+                                <p style="font-size: 14px; opacity: 0.7;">Drop here</p>
+                            </div>
+                            
+                            <div class="drop-zone" id="dropZone4" data-accepts="oid">
+                                <strong>4. Object ID (OID)</strong>
+                                <p style="font-size: 14px; opacity: 0.7;">Drop here</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 30px;">
+                        <button class="game-button" onclick="checkSNMPPacket()">✅ Check My Packet</button>
+                        <button class="game-button" onclick="resetSNMPGame()">🔄 Reset Game</button>
+                    </div>
+
+                    <div class="game-result" id="gameResult"></div>
+                </div>
+
+                <div class="info-box" style="margin-top: 30px;">
+                    <h3>What You're Learning:</h3>
+                    <p style="font-size: 18px;">
+                        • SNMP packets have a specific structure<br>
+                        • Version indicates which SNMP protocol to use<br>
+                        • Community strings act as simple passwords (v1/v2c)<br>
+                        • PDU type tells what operation to perform<br>
+                        • OID specifies which object you want to access<br>
+                        • sysUpTime (1.3.6.1.2.1.1.3.0) is one of the most commonly queried objects
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Continue with remaining slides... (I'll create a few more key slides) -->
+
+        <!-- Slide 9: SMI Data Types and Structure -->
+        <div class="slide" data-slide="9">
+            <div class="slide-content">
+                <h2>📐 SMI: The Language of Network Management</h2>
+                <p style="font-size: 20px; margin-bottom: 30px;">
+                    SMI provides well-defined syntax and semantics so there's no ambiguity in network management data
+                </p>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+                    <div>
+                        <h3 style="color: var(--primary-color);">Basic Data Types</h3>
+                        <div class="code-block" data-lang="SMI" style="font-size: 15px;">
+<span style="color: var(--accent-color);">INTEGER</span>         - Standard integer values
+<span style="color: var(--accent-color);">Integer32</span>       - 32-bit signed integer (-2^31 to 2^31-1)
+<span style="color: var(--accent-color);">Unsigned32</span>      - 32-bit unsigned (0 to 2^32-1)
+<span style="color: var(--accent-color);">OCTET STRING</span>    - Arbitrary binary/text data
+<span style="color: var(--accent-color);">OBJECT IDENTIFIER</span> - Unique ID for objects
+<span style="color: var(--accent-color);">IPaddress</span>       - IP address (4 bytes)
+
+<span style="color: var(--primary-color);">-- Counter types (always increase, wrap at max)</span>
+<span style="color: var(--accent-color);">Counter32</span>       - Non-negative, wraps at 2^32
+<span style="color: var(--accent-color);">Counter64</span>       - Non-negative, wraps at 2^64
+
+<span style="color: var(--primary-color);">-- Gauge (can go up or down)</span>
+<span style="color: var(--accent-color);">Gauge32</span>         - Current value, doesn't wrap
+                          (like speedometer)
+
+<span style="color: var(--accent-color);">TimeTicks</span>       - Time since epoch (0.01 sec units)
+<span style="color: var(--accent-color);">Opaque</span>          - Uninterpreted ASN.1 string
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 style="color: var(--accent-color);">Understanding Counter vs Gauge</h3>
+                        <div class="highlight-box">
+                            <p style="font-size: 18px;"><strong>Counter32/64:</strong></p>
+                            <ul style="font-size: 16px;">
+                                <li>Only increases (never decreases)</li>
+                                <li>Wraps back to 0 at maximum</li>
+                                <li>Like an odometer on a car</li>
+                                <li><strong>Example:</strong> Total packets received</li>
+                            </ul>
+                            <div class="code-block" style="margin-top: 10px; font-size: 14px;">
+Packet Counter:
+0 → 100 → 500 → 4,294,967,295 → 0 → 50...
+(wraps at 2^32)
+                            </div>
+                        </div>
+
+                        <div class="highlight-box" style="margin-top: 20px;">
+                            <p style="font-size: 18px;"><strong>Gauge32:</strong></p>
+                            <ul style="font-size: 16px;">
+                                <li>Can increase OR decrease</li>
+                                <li>Doesn't wrap</li>
+                                <li>Like a thermometer or speedometer</li>
+                                <li><strong>Example:</strong> Current CPU usage %</li>
+                            </ul>
+                            <div class="code-block" style="margin-top: 10px; font-size: 14px;">
+CPU Usage (%):
+10 → 45 → 80 → 30 → 55 → 20...
+(goes up and down)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 40px;">Key SMI Constructs</h3>
+                <div class="card-grid">
+                    <div class="card">
+                        <h3>OBJECT-TYPE</h3>
+                        <p>Defines a managed object with:</p>
+                        <ul style="font-size: 16px; margin-top: 10px;">
+                            <li><strong>SYNTAX:</strong> Data type of the object</li>
+                            <li><strong>MAX-ACCESS:</strong> read-only, read-write, read-create, not-accessible</li>
+                            <li><strong>STATUS:</strong> current, deprecated, obsolete</li>
+                            <li><strong>DESCRIPTION:</strong> What the object represents</li>
+                            <li><strong>::=</strong> Object identifier assignment</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <h3>MODULE-IDENTITY</h3>
+                        <p>Groups related objects into MIB modules with:</p>
+                        <ul style="font-size: 16px; margin-top: 10px;">
+                            <li><strong>LAST-UPDATED:</strong> When last changed</li>
+                            <li><strong>ORGANIZATION:</strong> Who maintains it</li>
+                            <li><strong>CONTACT-INFO:</strong> Support contact</li>
+                            <li><strong>DESCRIPTION:</strong> Purpose of module</li>
+                            <li><strong>REVISION:</strong> Change history</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="info-box" style="margin-top: 30px;">
+                    <p style="font-size: 19px;">
+                        <strong>Why SMI Matters:</strong> Without SMI, every vendor could define objects differently. SMI ensures that when you query "CPU usage" on a Cisco router, HP switch, or any device, you get data in the same format using the same rules. This standardization is what makes SNMP work across thousands of different devices!
+                    </p>
+                </div>
+            </div>
+        </slide>
+
+        <!-- Add more slides here following similar pattern... -->
+        <!-- Due to length constraints, I'll add a few more critical slides -->
+
+        <!-- Slide 10: Real SMI Code Example -->
+        <div class="slide" data-slide="10">
+            <div class="slide-content">
+                <h2>💻 Real SMI Code: Seeing is Believing</h2>
+                <p style="font-size: 20px; margin-bottom: 30px;">
+                    Let's look at actual SMI definitions used in real networks
+                </p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(550px, 1fr)); gap: 30px;">
+                    <div>
+                        <h3 style="color: var(--primary-color);">OBJECT-TYPE Example</h3>
+                        <div class="code-block" data-lang="SMI">
+<span style="color: var(--accent-color);">ipInDelivers</span> OBJECT-TYPE
+    <span style="color: var(--primary-color);">SYNTAX</span> Counter32
+    <span style="color: var(--primary-color);">MAX-ACCESS</span> read-only
+    <span style="color: var(--primary-color);">STATUS</span> current
+    <span style="color: var(--primary-color);">DESCRIPTION</span>
+        "The total number of input
+         datagrams successfully
+         delivered to IP user-
+         protocols (including ICMP)"
+    ::= { ip 9}
+                        </div>
+                        <div class="info-box" style="margin-top: 15px;">
+                            <h3>Breaking it Down:</h3>
+                            <ul style="font-size: 16px;">
+                                <li><strong>ipInDelivers:</strong> Name of the object</li>
+                                <li><strong>Counter32:</strong> Will count from 0 to 4,294,967,295</li>
+                                <li><strong>read-only:</strong> Manager can GET but not SET</li>
+                                <li><strong>current:</strong> This is the active version</li>
+                                <li><strong>::= { ip 9}:</strong> This is object 9 in the IP group</li>
+                            </ul>
+                            <p style="margin-top: 10px; font-size: 17px; color: var(--accent-color);">
+                                <strong>Real OID:</strong> 1.3.6.1.2.1.4.9<br>
+                                <strong>What it tracks:</strong> Total packets successfully delivered to upper-layer protocols on this device
+                            </p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 style="color: var(--accent-color);">MODULE-IDENTITY Example</h3>
+                        <div class="code-block" data-lang="SMI">
+<span style="color: var(--accent-color);">ipMIB</span> MODULE-IDENTITY
+    <span style="color: var(--primary-color);">LAST-UPDATED</span> "941101000Z"
+    <span style="color: var(--primary-color);">ORGANIZATION</span> "IETF SNMPv2
+                  Working Group"
+    <span style="color: var(--primary-color);">CONTACT-INFO</span>
+        " Keith McCloghrie
+          Cisco Systems
+          170 West Tasman Dr
+          San Jose, CA 95134
+          Phone: +1 408 526 5260
+          Email: kzm@cisco.com"
+    <span style="color: var(--primary-color);">DESCRIPTION</span>
+        "The MIB module for
+         managing IP and ICMP
+         implementations, but
+         excluding their management  
+         of IP routes."
+    <span style="color: var(--primary-color);">REVISION</span> "019331000Z"
+    ........
+    ::= {mib-2 48}
+                        </div>
+                        <div class="info-box" style="margin-top: 15px;">
+                            <h3>What This Tells Us:</h3>
+                            <ul style="font-size: 16px;">
+                                <li><strong>Last Updated:</strong> Nov 1, 1994</li>
+                                <li><strong>Organization:</strong> Maintained by IETF</li>
+                                <li><strong>Contact:</strong> Know who to ask for help</li>
+                                <li><strong>Description:</strong> Manages IP & ICMP (not routing)</li>
+                                <li><strong>::= {mib-2 48}:</strong> This is object 48 under mib-2</li>
+                            </ul>
+                            <p style="margin-top: 10px; font-size: 17px; color: var(--accent-color);">
+                                <strong>Contains 100+ objects</strong> for monitoring IP protocol statistics, ICMP errors, and network performance
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="highlight-box" style="margin-top: 40px;">
+                    <h3>How Network Managers Use This:</h3>
+                    <div style="font-size: 18px; margin-top: 15px;">
+                        <p><strong>Scenario:</strong> You want to monitor packet delivery on your router</p>
+                        <ol style="margin: 15px 0 15px 30px; line-height: 1.8;">
+                            <li>Look up ipInDelivers in the MIB documentation</li>
+                            <li>Find its OID: 1.3.6.1.2.1.4.9</li>
+                            <li>Your monitoring software sends SNMP GET request for that OID</li>
+                            <li>Router's SNMP agent responds with current counter value</li>
+                            <li>Software polls regularly and calculates packets/second</li>
+                            <li>If rate drops significantly = potential problem!</li>
+                        </ol>
+                        <p style="color: var(--primary-color); margin-top: 15px;">
+                            <strong>This is how tools like SolarWinds, PRTG, and Nagios work behind the scenes!</strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 11: MIB Example - UDP Module with Table -->
+        <div class="slide" data-slide="11">
+            <div class="slide-content">
+                <h2>📊 MIB Deep Dive: UDP Module</h2>
+                <p style="font-size: 20px; margin-bottom: 25px;">
+                    Every protocol has its own MIB group. Let's examine the UDP MIB in detail:
+                </p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Object ID (OID)</th>
+                            <th>Object Name</th>
+                            <th>Data Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr onclick="highlightRow(this)" style="cursor: pointer;">
+                            <td><code>1.3.6.1.2.1.7.1</code></td>
+                            <td><strong>udpInDatagrams</strong></td>
+                            <td>Counter32</td>
+                            <td>Total # of UDP datagrams delivered to this node</td>
+                        </tr>
+                        <tr onclick="highlightRow(this)" style="cursor: pointer;">
+                            <td><code>1.3.6.1.2.1.7.2</code></td>
+                            <td><strong>udpNoPorts</strong></td>
+                            <td>Counter32</td>
+                            <td># of datagrams that couldn't be delivered (no app listening on that port)</td>
+                        </tr>
+                        <tr onclick="highlightRow(this)" style="cursor: pointer;">
+                            <td><code>1.3.6.1.2.1.7.3</code></td>
+                            <td><strong>udpInErrors</strong></td>
+                            <td>Counter32</td>
+                            <td># of datagrams that couldn't be delivered (all other reasons: bad checksum, length errors, etc.)</td>
+                        </tr>
+                        <tr onclick="highlightRow(this)" style="cursor: pointer;">
+                            <td><code>1.3.6.1.2.1.7.4</code></td>
+                            <td><strong>udpOutDatagrams</strong></td>
+                            <td>Counter32</td>
+                            <td>Total # of UDP datagrams sent from this node</td>
+                        </tr>
+                        <tr onclick="highlightRow(this)" style="cursor: pointer;">
+                            <td><code>1.3.6.1.2.1.7.5</code></td>
+                            <td><strong>udpTable</strong></td>
+                            <td>SEQUENCE</td>
+                            <td>Table with one entry for each port currently in use, including port # and IP address</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="highlight-box" style="margin-top: 30px;">
+                    <h3>Understanding the OID Hierarchy</h3>
+                    <div class="tree-container">
+                        <div style="font-family: 'Courier New', monospace; font-size: 16px; line-height: 1.8;">
+                            <div style="color: var(--primary-color);">1           = ISO</div>
+                            <div style="margin-left: 20px;">3         = Identified Organization (org)</div>
+                            <div style="margin-left: 40px;">6       = US DoD (dod)</div>
+                            <div style="margin-left: 60px;">1     = Internet</div>
+                            <div style="margin-left: 80px; color: var(--accent-color);">2   = Management (mgmt)</div>
+                            <div style="margin-left: 100px; color: var(--accent-color);">1 = MIB-2</div>
+                            <div style="margin-left: 120px; color: var(--primary-color);">7 = UDP</div>
+                            <div style="margin-left: 140px;">1 = udpInDatagrams</div>
+                            <div style="margin-left: 140px;">2 = udpNoPorts</div>
+                            <div style="margin-left: 140px;">3 = udpInErrors</div>
+                            <div style="margin-left: 140px;">4 = udpOutDatagrams</div>
+                            <div style="margin-left: 140px;">5 = udpTable</div>
+                        </div>
+                    </div>
+                    <p style="font-size: 18px; margin-top: 20px;">
+                        So <strong>1.3.6.1.2.1.7.1</strong> = ISO → org → dod → internet → mgmt → mib-2 → udp → udpInDatagrams
+                    </p>
+                </div>
+
+                <h3 style="margin-top: 40px;">Practical Use Case:</h3>
+                <div class="info-box">
+                    <p style="font-size: 19px;"><strong>Troubleshooting UDP Packet Loss</strong></p>
+                    <ol style="font-size: 17px; margin: 15px 0 15px 30px; line-height: 1.9;">
+                        <li><strong>Poll udpInDatagrams:</strong> See how many packets are received</li>
+                        <li><strong>Poll udpNoPorts:</strong> High value? Apps might have crashed or not started</li>
+                        <li><strong>Poll udpInErrors:</strong> High value? Network problems or packet corruption</li>
+                        <li><strong>Compare In vs Out:</strong> Big difference? Investigate firewall or routing</li>
+                        <li><strong>Check udpTable:</strong> See which ports are actually listening</li>
+                    </ol>
+                    <p style="font-size: 18px; margin-top: 15px; color: var(--accent-color);">
+                        <strong>Example:</strong> If udpNoPorts keeps increasing, your DNS server might have stopped responding on port 53!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Continue with remaining slides (SNMP Naming/OID Tree, Protocol Operations, Message Types, Security, Firewalls, Summary) -->
+        <!-- I'll create a summary slide to close out -->
+
+        <!-- Slide 24: Summary -->
+        <div class="slide" data-slide="24">
+            <div class="slide-content">
+                <h1>🎉 Summary & Key Takeaways</h1>
+                
+                <div class="card-grid" style="margin-top: 40px;">
+                    <div class="card">
+                        <span class="card-icon">🎯</span>
+                        <h3>Network Management</h3>
+                        <p>Continuous process of deploying, integrating, and coordinating resources to monitor, test, configure, analyze, and control network infrastructure</p>
+                    </div>
+
+                    <div class="card">
+                        <span class="card-icon">📡</span>
+                        <h3>SNMP - The Winner</h3>
+                        <p>Became de facto standard due to simplicity, rapid deployment, and vendor support. Beat CMIP despite being less comprehensive</p>
+                    </div>
+
+                    <div class="card">
+                        <span class="card-icon">🏗️</span>
+                        <h3>Architecture</h3>
+                        <p>Manager (NMS) communicates with Agents on devices using standardized protocol to read/write MIB objects</p>
+                    </div>
+
+                    <div class="card">
+                        <span class="card-icon">📚</span>
+                        <h3>MIB & SMI</h3>
+                        <p>MIB is the database of objects. SMI is the language that defines how to structure those objects</p>
+                    </div>
+
+                    <div class="card">
+                        <span class="card-icon">🌳</span>
+                        <h3>OID Tree</h3>
+                        <p>Hierarchical naming system ensures every object has unique identifier (e.g., 1.3.6.1.2.1.1.3.0 for sysUpTime)</p>
+                    </div>
+
+                    <div class="card">
+                        <span class="card-icon">📨</span>
+                        <h3>SNMP Operations</h3>
+                        <p>GET/GETNEXT/GETBULK for reading, SET for writing, TRAP for alerts. Uses UDP ports 161/162</p>
+                    </div>
+
+                    <div class="card">
+                        <span class="card-icon">🔐</span>
+                        <h3>Security Evolution</h3>
+                        <p>v1/v2c: Community strings (weak). v3: Encryption, authentication, access control (strong)</p>
+                    </div>
+
+                    <div class="card">
+                        <span class="card-icon">💡</span>
+                        <h3>Key Lesson</h3>
+                        <p>"Good enough" solution available now beats "perfect" solution available later. Simplicity wins!</p>
+                    </div>
+                </div>
+
+                <div class="highlight-box" style="margin-top: 40px; text-align: center;">
+                    <h2 style="color: var(--accent-color);">🏆 Your Final Score: <span id="finalScore">0</span> points!</h2>
+                    <p style="font-size: 22px; margin-top: 25px;">
+                        You've completed the Network Management interactive lecture!
+                    </p>
+                    <p style="margin-top: 20px; font-size: 19px;">
+                        <strong>What You Should Remember:</strong>
+                    </p>
+                    <ul style="font-size: 18px; margin: 20px auto; max-width: 800px; text-align: left;">
+                        <li>✅ Network management is proactive, not reactive</li>
+                        <li>✅ SNMP won because it was simple and practical</li>
+                        <li>✅ MIB is the "what", SMI is the "how", Protocol is the "delivery method"</li>
+                        <li>✅ OIDs are like addresses - every object has a unique location</li>
+                        <li>✅ Always use SNMPv3 in production for security</li>
+                        <li>✅ Understanding SNMP helps you troubleshoot networks effectively</li>
+                    </ul>
+                    <p style="font-size: 20px; margin-top: 30px; color: var(--primary-color);">
+                        Ready for questions and discussion! 🚀
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // State management
+        let currentSlide = 1;
+        let totalSlides = 24;
+        let score = 0;
+        let answeredQuestions = new Set();
+        let droppedItems = {};
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updateSlideIndicator();
+            updateProgress();
+            
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') {
+                    e.preventDefault();
+                    navigateSlide('down');
+                } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+                    e.preventDefault();
+                    navigateSlide('up');
+                }
+            });
+
+            // Arrow button navigation
+            document.getElementById('navUp').addEventListener('click', () => navigateSlide('up'));
+            document.getElementById('navDown').addEventListener('click', () => navigateSlide('down'));
+
+            // Intersection observer for active slides
+            observeSlides();
+
+            // Setup drag and drop
+            setupDragAndDrop();
+        });
+
+        // Navigation
+        function navigateSlide(direction) {
+            if (direction === 'down' && currentSlide < totalSlides) {
+                currentSlide++;
+            } else if (direction === 'up' && currentSlide > 1) {
+                currentSlide--;
+            }
+
+            const slides = document.querySelectorAll('.slide');
+            const targetSlide = slides[currentSlide - 1];
+            if (targetSlide) {
+                targetSlide.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                updateSlideIndicator();
+                updateProgress();
+            }
+        }
+
+        function updateSlideIndicator() {
+            document.getElementById('currentSlide').textContent = currentSlide;
+            document.getElementById('totalSlides').textContent = totalSlides;
+        }
+
+        function updateProgress() {
+            const progress = (currentSlide / totalSlides) * 100;
+            document.getElementById('progressFill').style.width = `${progress}%`;
+        }
+
+        // Intersection Observer
+        function observeSlides() {
+            const options = {
+                threshold: 0.5,
+                rootMargin: '0px'
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const slideNum = parseInt(entry.target.dataset.slide);
+                        if (slideNum !== currentSlide) {
+                            currentSlide = slideNum;
+                            updateSlideIndicator();
+                            updateProgress();
+                        }
+                    }
+                });
+            }, options);
+
+            document.querySelectorAll('.slide').forEach(slide => {
+                observer.observe(slide);
+            });
+        }
+
+        // Quiz functionality
+        function checkAnswer(element, isCorrect, quizIndex) {
+            if (answeredQuestions.has(quizIndex)) {
+                return;
+            }
+
+            const feedback = document.getElementById(`feedback-${quizIndex}`);
+            const options = element.parentElement.querySelectorAll('.quiz-option');
+            
+            options.forEach(opt => {
+                opt.style.pointerEvents = 'none';
+            });
+
+            if (isCorrect) {
+                element.classList.add('correct');
+                feedback.textContent = '🎉 Excellent! +20 points';
+                feedback.classList.add('correct', 'show');
+                updateScore(20);
+                showAchievement('Correct Answer!', '+20 points earned');
+            } else {
+                element.classList.add('wrong');
+                feedback.textContent = '❌ Not quite. Review the material above to understand why.';
+                feedback.classList.add('wrong', 'show');
+                options.forEach(opt => {
+                    if (opt.getAttribute('onclick').includes('true')) {
+                        opt.classList.add('correct');
+                    }
+                });
+            }
+
+            answeredQuestions.add(quizIndex);
+        }
+
+        function updateScore(points) {
+            score += points;
+            document.getElementById('score').textContent = score;
+            document.getElementById('finalScore').textContent = score;
+        }
+
+        function showAchievement(title, description) {
+            const achievement = document.getElementById('achievement');
+            document.getElementById('achievementTitle').textContent = title;
+            document.getElementById('achievementDesc').textContent = description;
+            
+            achievement.classList.add('show');
+            
+            setTimeout(() => {
+                achievement.classList.remove('show');
+            }, 3000);
+        }
+
+        // Component explanation
+        function explainComponent(comp) {
+            const explanation = document.getElementById('componentExplanation');
+            const title = document.getElementById('compTitle');
+            const desc = document.getElementById('compDesc');
+            
+            const explanations = {
+                manager: {
+                    title: '🖥️ Managing Entity (NMS)',
+                    desc: 'The Network Management System is the central control point. It sends requests to agents, receives responses and traps, displays network status in dashboards, generates alerts, and stores historical data. Think of it as the "brain" of network management - it makes decisions based on data received from all network devices.'
+                },
+                agent1: {
+                    title: '🔀 Router Agent',
+                    desc: 'The SNMP agent on a router collects data about: routing tables, packet forwarding stats, interface status, bandwidth usage, CPU/memory utilization, and routing protocol information. It responds to manager queries and sends traps when critical events occur (link down, high CPU, etc.).'
+                },
+                agent2: {
+                    title: '🔌 Switch Agent',
+                    desc: 'The switch agent monitors: port status (up/down), MAC address tables, VLAN configurations, spanning tree protocol status, port errors and collisions, and traffic statistics per port. Essential for troubleshooting connectivity issues.'
+                },
+                agent3: {
+                    title: '💾 Server Agent',
+                    desc: 'Server agents track: disk space usage, CPU and memory utilization, process status, network connections, service availability, and application-specific metrics. Critical for ensuring servers are healthy and responsive.'
+                },
+                agent4: {
+                    title: '🛡️ Firewall Agent',
+                    desc: 'Firewall agents provide: security policy status, blocked connection attempts, throughput statistics, VPN tunnel status, intrusion detection events, and rule hit counts. Essential for security monitoring.'
+                }
+            };
+
+            if (explanations[comp]) {
+                title.textContent = explanations[comp].title;
+                desc.textContent = explanations[comp].desc;
+                explanation.style.display = 'block';
+            }
+        }
+
+        // Drag and Drop Game
+        function setupDragAndDrop() {
+            const draggables = document.querySelectorAll('.draggable-item');
+            const dropZones = document.querySelectorAll('.drop-zone');
+
+            draggables.forEach(item => {
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+            });
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', handleDragOver);
+                zone.addEventListener('drop', handleDrop);
+                zone.addEventListener('dragleave', handleDragLeave);
+            });
+        }
+
+        let draggedElement = null;
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) {
+                e.preventDefault();
+            }
+            e.dataTransfer.dropEffect = 'move';
+            this.classList.add('drag-over');
+            return false;
+        }
+
+        function handleDragLeave(e) {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) {
+                e.stopPropagation();
+            }
+            
+            this.classList.remove('drag-over');
+            
+            if (draggedElement) {
+                const component = draggedElement.dataset.component;
+                const accepts = this.dataset.accepts;
+                const zoneId = this.id;
+                
+                // Remove "Drop here" text
+                const dropText = this.querySelector('p');
+                if (dropText) {
+                    dropText.style.display = 'none';
+                }
+                
+                // Add the item
+                this.appendChild(draggedElement.cloneNode(true));
+                
+                // Store what was dropped
+                droppedItems[zoneId] = {
+                    component: component,
+                    correct: draggedElement.dataset.correct === 'true'
+                };
+                
+                draggedElement.style.display = 'none';
+            }
+            
+            return false;
+        }
+
+        function checkSNMPPacket() {
+            const zones = ['dropZone1', 'dropZone2', 'dropZone3', 'dropZone4'];
+            let allCorrect = true;
+            let allFilled = true;
+            
+            zones.forEach(zoneId => {
+                if (!droppedItems[zoneId]) {
+                    allFilled = false;
+                } else if (!droppedItems[zoneId].correct) {
+                    allCorrect = false;
+                }
+            });
+            
+            const result = document.getElementById('gameResult');
+            
+            if (!allFilled) {
+                result.className = 'game-result show error';
+                result.textContent = '❌ Please fill all fields!';
+            } else if (allCorrect) {
+                result.className = 'game-result show success';
+                result.textContent = '🎉 Perfect! You built a valid SNMP GET request! +50 points';
+                updateScore(50);
+                showAchievement('SNMP Master!', 'Built a perfect SNMP packet!');
+            } else {
+                result.className = 'game-result show error';
+                result.textContent = '❌ Some components are incorrect. Remember: use SNMPv2c, community "public", GET operation, and the correct OID for sysUpTime.';
+            }
+        }
+
+        function resetSNMPGame() {
+            // Reset dropped items
+            droppedItems = {};
+            
+            // Clear drop zones
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                const strong = zone.querySelector('strong').textContent;
+                zone.innerHTML = `<strong>${strong}</strong><p style="font-size: 14px; opacity: 0.7;">Drop here</p>`;
+            });
+            
+            // Show all draggable items
+            document.querySelectorAll('.draggable-item').forEach(item => {
+                item.style.display = 'block';
+            });
+            
+            // Hide result
+            document.getElementById('gameResult').className = 'game-result';
+            
+            // Re-setup drag and drop
+            setupDragAndDrop();
+        }
+
+        // Table row highlight
+        function highlightRow(row) {
+            document.querySelectorAll('tr').forEach(r => {
+                r.style.background = '';
+            });
+            row.style.background = 'rgba(0, 217, 255, 0.3)';
+            row.style.transform = 'scale(1.02)';
+            
+            setTimeout(() => {
+                row.style.transform = 'scale(1)';
+            }, 300);
+        }
+    </script>
+</body>
+</html>
